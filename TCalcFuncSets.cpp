@@ -10,35 +10,32 @@ void PeopleFilter(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfIN
     //pfINa[DataLen-1] :  the most recent data
     //DataLen : the length of the data given by the tdx swa
 
-    float* pOld;
-    float* pNew;
-    float* pOut;
     int width = 10;
     int old_index = 0;
     short counter = 1;
+	short idx_slow, idx_fast;   
 
     int* arr = (int*)malloc(DataLen * sizeof(int));
  
     short valid_index[140];
 	valid_index[0] = 0;
-    
-    pOld = pfINa;
-    pNew = pfINa + 1;
+	idx_slow = 0; 
 
-    for (int i = 1;i < DataLen;i++)
+    for (idx_fast = 1;idx_fast < DataLen;idx_fast++)
     {
-        if (*pNew == *pOld)
+        if (pfINa[idx_fast] != pfINa[idx_slow])
         {
-            pNew++;
-            continue;
+            valid_index[counter] = idx_fast;
+			idx_slow = idx_fast;
+            counter++;
         }
-
-	    valid_index[counter] = i;   
-        counter++;
-
-	    pOld = pNew;
-
     }
+
+    //for (int i = 0; i < counter; i++)
+    //{
+    //    valid_index[i] = valid_index[i] - i;
+    //}
+
 
     if (valid_index[1] < width * 2)
     {
@@ -48,7 +45,7 @@ void PeopleFilter(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfIN
     {
         for (int i = 0; i < width; i++)
         {
-            pfOUT[i] = pfOUT[0];
+            pfOUT[i] = pfINa[0];
 
         }
     }
@@ -84,8 +81,8 @@ void TestPlugin2(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfINc
 {
     for(int i=0;i<DataLen;i++)
     {
-        pfOUT[i]=pfINa[i]+pfINb[i]+pfINc[i];
-        pfOUT[i]=pfOUT[i]/3;
+        
+        pfOUT[i]= pfINa[i];
     }
 }
 
