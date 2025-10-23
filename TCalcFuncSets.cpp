@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "TCalcFuncSets.h"
+#include <stdlib.h>
 
 //���ɵ�dll���������dll�뿽����ͨ���Ű�װĿ¼��T0002/dlls/����,���ڹ�ʽ���������а�
 
@@ -14,12 +15,16 @@ void PeopleFilter(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfIN
     float* pOut;
     int width = 10;
     int old_index = 0;
+    short counter = 1;
+
+    int* arr = (int*)malloc(DataLen * sizeof(int));
+ 
+    short valid_index[140];
+	valid_index[0] = 0;
     
     pOld = pfINa;
     pNew = pfINa + 1;
-    pOut = pfOUT;
-    
-    pfOUT[0]=pfINa[0];
+
     for (int i = 1;i < DataLen;i++)
     {
         if (*pNew == *pOld)
@@ -28,39 +33,51 @@ void PeopleFilter(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfIN
             continue;
         }
 
-        // if (old_index == 0)
-        // {
-        //     width = 2;
-        // } else
-        // {
-        //     width = 10;
-        // }
+	    valid_index[counter] = i;   
+        counter++;
 
-        // first half
-        while ((old_index < width) && (old_index < i))
-        {
-            *pOut = *pOld;
-            pOut++;
-            pOld++;
-            old_index++;
-        }
+	    pOld = pNew;
 
-        while ((i - old_index) > width)
-        {
-            pOld++;
-            *pOut = 0;
-            pOut++;
-            old_index++;
-        }
+    }
 
-        while (pOld != pNew)
+    if (valid_index[1] < width * 2)
+    {
+
+    }
+    else
+    {
+        for (int i = 0; i < width; i++)
         {
-            *pOut = *pNew;
-            pOut++;
-            pOld++;
-            old_index++;
+            pfOUT[i] = pfOUT[0];
+
         }
     }
+
+    for (int i = 1; i < counter - 1; i++)
+    {
+        int ref_index = valid_index[i];
+        for (int k = ref_index - width;k < ref_index + width; k++)
+        {
+            pfOUT[k] = pfINa[ref_index];
+        }
+    }
+
+    int last_index = valid_index[counter - 1];
+
+    if (DataLen - last_index < width )
+    {
+        for (int i = last_index - width; i < DataLen; i++)
+        {
+            pfOUT[i] = pfINa[last_index];
+        }
+    }
+    else
+    {
+        for (int i = last_index - width; i < last_index + width; i++)
+        {
+            pfOUT[i] = pfINa[last_index];
+        }
+	}
 }
 
 void TestPlugin2(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfINc)
