@@ -1,52 +1,113 @@
 #include "stdafx.h"
 #include "TCalcFuncSets.h"
 
-//Éú³ÉµÄdll¼°Ïà¹ØÒÀÀµdllÇë¿½±´µ½Í¨´ïÐÅ°²×°Ä¿Â¼µÄT0002/dlls/ÏÂÃæ,ÔÙÔÚ¹«Ê½¹ÜÀíÆ÷½øÐÐ°ó¶¨
+//ï¿½ï¿½ï¿½Éµï¿½dllï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½dllï¿½ë¿½ï¿½ï¿½ï¿½ï¿½Í¨ï¿½ï¿½ï¿½Å°ï¿½×°Ä¿Â¼ï¿½ï¿½T0002/dlls/ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½Ú¹ï¿½Ê½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð°ï¿½
 
-void TestPlugin1(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfINc)
+void PeopleFilter(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfINc)
 {
-	for(int i=0;i<DataLen;i++)
-		pfOUT[i]=i;
+    //pfINa[0]  :  the most early data
+    //pfINa[DataLen-1] :  the most recent data
+    //DataLen : the length of the data given by the tdx swa
+
+    float* pOld;
+    float* pNew;
+    float* pOut;
+    int width = 10;
+    int old_index = 0;
+    
+    pOld = pfINa;
+    pNew = pfINa + 1;
+    pOut = pfOUT;
+    
+    pfOUT[0]=pfINa[0];
+    for (int i = 1;i < DataLen;i++)
+    {
+        if (*pNew == *pOld)
+        {
+            pNew++;
+            continue;
+        }
+
+        // first half
+        for (int k = 0; k < width; k++)
+        {
+            *pOut = *pOld;
+            pOut++;
+            pOld++;
+            old_index++;
+        }
+
+        while ((i - old_index) > width)
+        {
+            pOld++;
+            *pOut = 0;
+            pOut++;
+            old_index++;
+        }
+
+        while (pOld != pNew)
+        {
+            *pOut = *pNew;
+            pOut++;
+            pOld++;
+            old_index++;
+        }
+    }
 }
 
 void TestPlugin2(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfINc)
 {
-	for(int i=0;i<DataLen;i++)
-	{
-		pfOUT[i]=pfINa[i]+pfINb[i]+pfINc[i];
-		pfOUT[i]=pfOUT[i]/3;
-	}
+    for(int i=0;i<DataLen;i++)
+    {
+        pfOUT[i]=pfINa[i]+pfINb[i]+pfINc[i];
+        pfOUT[i]=pfOUT[i]/3;
+    }
 }
 
 void FindMaxDelta(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
 {
-	//pfINa[0] is the most early data
-	//pfINa[DataLen-1] is the most recent data
-	int time_t = 0;
-	int ref_num = pfINa[0];
-	for (int i = 0;i < DataLen;i++)
-	{
-		pfOUT[i] = pfINa[DataLen];
-	}
+    //pfINa[0] is the most early data
+    //pfINa[DataLen-1] is the most recent data
+    //DataLen is the length of the data given by the tdx swa
+
+    //float* pOld;
+    //float* pNew;
+    //int seasonDays = 0;
+    //int seasonCount = 1;
+    //int[100] people;
+    //
+    //pOld = pfINa;
+    //pNew = pfINa;
+    //for (int i = 0;i < DataLen;i++)
+    //{
+    //    if (*pNew == *pOld)
+    //    {
+    //        pNew++;
+    //        seasonlen++;
+    //        continue;
+    //    }
+    //    
+    //    
+    //}
 }
 
 
-//¼ÓÔØµÄº¯Êý
+//ï¿½ï¿½ï¿½ØµÄºï¿½ï¿½ï¿½
 PluginTCalcFuncInfo g_CalcFuncSets[] = 
 {
-	{1,(pPluginFUNC)&TestPlugin1},
-	{2,(pPluginFUNC)&TestPlugin2},
-	{3,(pPluginFUNC)&FindMaxDelta},
-	{0,NULL},
+    {1,(pPluginFUNC)&PeopleFilter},
+    {2,(pPluginFUNC)&TestPlugin2},
+    {3,(pPluginFUNC)&FindMaxDelta},
+    {0,NULL},
 };
 
-//µ¼³ö¸øTCalcµÄ×¢²áº¯Êý
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½TCalcï¿½ï¿½×¢ï¿½áº¯ï¿½ï¿½
 BOOL RegisterTdxFunc(PluginTCalcFuncInfo** pFun)
 {
-	if(*pFun==NULL)
-	{
-		(*pFun)=g_CalcFuncSets;
-		return TRUE;
-	}
-	return FALSE;
+    if(*pFun==NULL)
+    {
+        (*pFun)=g_CalcFuncSets;
+        return TRUE;
+    }
+    return FALSE;
 }
