@@ -28,8 +28,16 @@ void PeopleFilter(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfIN
             continue;
         }
 
+        // if (old_index == 0)
+        // {
+        //     width = 2;
+        // } else
+        // {
+        //     width = 10;
+        // }
+
         // first half
-        for (int k = 0; k < width; k++)
+        while ((old_index < width) && (old_index < i))
         {
             *pOut = *pOld;
             pOut++;
