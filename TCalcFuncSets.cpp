@@ -400,7 +400,7 @@ void AmplitudeWave(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float*
     float max_delta, fenmu, p_stop, p_start;
 
 	float max_val = -1;
-	float min_val = 9999999;    
+	float min_val = 1000;    
     float mean_val = 0;
 
     atomic_find_max(DataLen, max_delta, p_stop, fenmu, pfINa, pfINb, pfINc, p_start);
@@ -422,9 +422,7 @@ void AmplitudeWave(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float*
 	mean_val = mean_val / (p_stop - p_start + 1);
     float out = 100 * ((max_val - min_val) / mean_val);
     pfOUT[DataLen - 1] = out;
-    pfOUT[DataLen - 2] = out;
-    pfOUT[DataLen - 3] = out;
-    pfOUT[DataLen - 4] = out;
+
 }
 
 
