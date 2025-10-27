@@ -2,8 +2,10 @@
 #include "TCalcFuncSets.h"
 #include <stdlib.h>
 
+float defaultValue = 0;
+
 //���ɵ�dll���������dll�뿽����ͨ���Ű�װĿ¼��T0002/dlls/����,���ڹ�ʽ���������а�
-void atomic_find_max(int DataLen, float &maxVal, float &maxIdx, float &fenmu, float* pfINa, float* pfINb, float* pfINc)
+void atomic_find_max(int DataLen, float &maxVal, float &maxIdx, float &fenmu, float* pfINa, float* pfINb, float* pfINc, float &maxIdxLast = defaultValue)
 {
 
     bool filter_new = 1;
@@ -59,6 +61,7 @@ void atomic_find_max(int DataLen, float &maxVal, float &maxIdx, float &fenmu, fl
             max_delta = temp;
             max_index = valid_index[i];
             m_fenmu = valid_value[i - 1];
+            maxIdxLast = valid_index[i - 1];
         } 
     }
     maxVal = max_delta;
@@ -389,6 +392,41 @@ void MaxDeltaMaxYield(int DataLen, float* pfOUT, float* pfINa, float* pfINb, flo
     pfOUT[DataLen - 4] = out;
 }
 
+// pfINa: Stock People 
+// pfINb: Close Price
+// pfINc: MA5 
+void AmplitudeWave(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+{
+    float max_delta, fenmu, p_stop, p_start;
+
+	float max_val = -1;
+	float min_val = 9999999;    
+    float mean_val = 0;
+
+    atomic_find_max(DataLen, max_delta, p_stop, fenmu, pfINa, pfINb, pfINc, p_start);
+    
+
+    for (int i = p_start; i <= p_stop; i++)
+    {
+        if (pfINb[i] > max_val)
+        {
+            max_val = pfINb[i];
+        }
+        else if (pfINb[i] < min_val) 
+        {
+			min_val = pfINb[i];
+        }
+		mean_val += pfINb[i];
+    }
+    
+	mean_val = mean_val / (p_stop - p_start + 1);
+    float out = 100 * ((max_val - min_val) / mean_val);
+    pfOUT[DataLen - 1] = out;
+    pfOUT[DataLen - 2] = out;
+    pfOUT[DataLen - 3] = out;
+    pfOUT[DataLen - 4] = out;
+}
+
 
 
 //���صĺ���
@@ -399,6 +437,7 @@ PluginTCalcFuncInfo g_CalcFuncSets[] =
     {3,(pPluginFUNC)&FindMaxDelta},
     {4,(pPluginFUNC)&MaxDeltaMaxPrice},
     {5,(pPluginFUNC)&MaxDeltaMaxYield},
+    {6,(pPluginFUNC)&AmplitudeWave},
     {0,NULL},
 };
 
