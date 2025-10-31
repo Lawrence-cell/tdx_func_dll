@@ -81,10 +81,9 @@ void PeopleFilter(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfIN
     short counter = 1;
 	short idx_slow, idx_fast;   
 
-    int* arr = (int*)malloc(DataLen * sizeof(int));
- 
-    short valid_index[140];
-    int vaild_val[140];
+    short* valid_index = new short[DataLen]();
+    int* vaild_val = new int[DataLen]();
+
 	valid_index[0] = 0;
     vaild_val[0] = pfINa[0];
 	idx_slow = 0; 
@@ -140,11 +139,9 @@ void PeopleFilter(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfIN
             pfOUT[i] = pfINa[last_index];
         }
 	}
-    //for (int i = 0; i < counter; i++)
-    //{
-    //    pfOUT[i] = vaild_val[i];
-
-    //}
+ 
+    delete[] valid_index;
+    delete[] vaild_val;
 }
 
 void MaxDeltaDate(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfINc)
