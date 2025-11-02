@@ -59,7 +59,6 @@ static void atomic_find_max(int DataLen, int &maxVal, short &maxIdx, float &fenm
 
     bool filter_new = 1;
     int temp;
-    short idx_slow, idx_fast, max_index;
     float m_fenmu = 1;
 
     auto valid_pair = atomic_getValidValandIdx(DataLen, pfINa);
@@ -96,6 +95,49 @@ static void atomic_find_max(int DataLen, int &maxVal, short &maxIdx, float &fenm
             maxIdxLast = valid_index[i - 1];
         }
     }
+}
+
+//pfINa: Stock Number Held by fund (FINVALUE(247))
+static void atomic_find_fundIncrease(int DataLen, float& maxVal, short& maxIdx, float& fenmu, float* pfINa, float* pfINb, float* pfINc, float& maxIdxLast = defaultValue)
+{
+	float temp;
+	bool filter_new = 1;
+
+    auto valid_pair = atomic_getValidValandIdx(DataLen, pfINa);
+    auto& valid_value = valid_pair.first;
+    auto& valid_index = valid_pair.second;
+
+    maxVal = -1;
+    maxIdx = -1;
+    fenmu = 1;
+
+    temp = 0;
+    for (int i = 1; i < valid_index.size(); i++)
+    {
+        if (valid_value[i] == 0 || valid_value[i - 1] == 0)
+        {
+            continue;
+        }
+
+        if (filter_new)
+        {
+            if (valid_index[i] < 120)
+            {
+                continue;
+            }
+        }
+
+        temp = valid_value[i] / valid_value[i-1];
+
+        if (temp > maxVal)
+        {
+            maxVal = temp;
+            maxIdx = valid_index[i];
+            fenmu = valid_value[i - 1];
+            maxIdxLast = valid_index[i - 1];
+        }
+    }
+
 }
 
 // pfINa[0]  :  the most early data
@@ -305,6 +347,31 @@ void LastestDecrease(int DataLen, float* pfOUT, float* pfINa, float* pfINb, floa
 	atomic_finalize(DataLen, pfOUT, LastestDecrease);
 }
 
+void findMaxfundIncrease(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+{
+    atomic_initialize(DataLen, pfOUT);
+    float fenmu;
+    float max_increase;
+    short max_index;
+    atomic_find_fundIncrease(DataLen, max_increase, max_index, fenmu, pfINa, pfINb, pfINc);
+
+    atomic_finalize(DataLen, pfOUT, max_increase);
+}
+
+//pfINa:FINVALUE(247)
+//pfINb: Date Value ,
+void findMaxfundIncreaseDate(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+{
+    atomic_initialize(DataLen, pfOUT);
+    float fenmu;
+    float max_increase;
+    short max_index;
+    atomic_find_fundIncrease(DataLen, max_increase, max_index, fenmu, pfINa, pfINb, pfINc);
+
+    float out = pfINb[(int)max_index] - 1000000;
+    atomic_finalize(DataLen, pfOUT, out);
+}
+
 // DO NOT TOUCH THIS 
 // Register All functions here
 PluginTCalcFuncInfo g_CalcFuncSets[] =
@@ -316,6 +383,8 @@ PluginTCalcFuncInfo g_CalcFuncSets[] =
         {5, (pPluginFUNC)&MaxDeltaMaxYield},
         {6, (pPluginFUNC)&AmplitudeWave},
         {7, (pPluginFUNC)&LastestDecrease},
+        {8, (pPluginFUNC)&findMaxfundIncrease},
+        {9, (pPluginFUNC)&findMaxfundIncreaseDate},
         {0, NULL},
 };
 
