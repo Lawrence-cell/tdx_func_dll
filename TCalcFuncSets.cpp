@@ -1,45 +1,77 @@
 #include "stdafx.h"
 #include "TCalcFuncSets.h"
 #include <stdlib.h>
+#include <vector>
+#include <iostream>
+#include <algorithm>
+#include <utility>
 
 float defaultValue = 0;
 
-//���ɵ�dll���������dll�뿽����ͨ���Ű�װĿ¼��T0002/dlls/����,���ڹ�ʽ���������а�
-void atomic_find_max(int DataLen, float &maxVal, float &maxIdx, float &fenmu, float* pfINa, float* pfINb, float* pfINc, float &maxIdxLast = defaultValue)
+static void atomic_finalize(int DataLen, float *pfOUT, float res)
 {
+    int wr_len = (DataLen > 5) ? 5 : DataLen;
 
-    bool filter_new = 1;
+    for (int i = DataLen - wr_len; i < DataLen; i++)
+    {
+        if (i < 0)
+        {
+            continue;
+        }
 
-    int old_index = 0;
-    short counter = 1;
-    short max_delta_idx;
+        pfOUT[i] = res;
+    }
+}
+
+static void atomic_initialize(int DataLen, float *pfOUT)
+{
+    for (int i = 0; i < DataLen; i++)
+    {
+        pfOUT[i] = 0;
+    }
+}
+
+static std::pair<std::vector<float>, std::vector<short>> atomic_getValidValandIdx(int DataLen, float *pfINa)
+{
+    std::vector<short> valid_index;
+    std::vector<float> valid_value;
+
     short idx_slow, idx_fast;
 
-    short valid_index[140];
-    int valid_value[140];
-    valid_index[0] = pfINa[0];
-    valid_value[0] = 0;
+    valid_index.push_back(0);
+    valid_value.push_back(pfINa[0]);
     idx_slow = 0;
-    max_delta_idx = 0;
 
-    float max_delta = 1;
-
-    for (idx_fast = 1;idx_fast < DataLen;idx_fast++)
+    for (idx_fast = 1; idx_fast < DataLen; idx_fast++)
     {
         if (pfINa[idx_fast] != pfINa[idx_slow])
         {
-            valid_index[counter] = idx_fast;
-            valid_value[counter] = pfINa[idx_fast];
+            valid_index.push_back(idx_fast);
+            valid_value.push_back(pfINa[idx_fast]);
             idx_slow = idx_fast;
-            counter++;
         }
     }
-    
+    return std::make_pair(valid_value, valid_index);
+}
 
-    int temp = 0;
-    float m_fenmu = 0;
-    float max_index = 0;
-    for (int i = 1; i < counter; i++)
+static void atomic_find_max(int DataLen, int &maxVal, short &maxIdx, float &fenmu, float *pfINa, float *pfINb, float *pfINc, float &maxIdxLast = defaultValue)
+{
+
+    bool filter_new = 1;
+    int temp;
+    short idx_slow, idx_fast, max_index;
+    float m_fenmu = 1;
+
+    auto valid_pair = atomic_getValidValandIdx(DataLen, pfINa);
+    auto &valid_value = valid_pair.first;
+    auto &valid_index = valid_pair.second;
+
+    maxVal = -1;
+    maxIdx = -1;
+    fenmu = 1;
+
+    temp = 0;
+    for (int i = 1; i < valid_index.size(); i++)
     {
         if (valid_value[i] == 0 || valid_value[i - 1] == 0)
         {
@@ -56,258 +88,148 @@ void atomic_find_max(int DataLen, float &maxVal, float &maxIdx, float &fenmu, fl
 
         temp = valid_value[i - 1] - valid_value[i];
 
-        if (temp > max_delta)
+        if (temp > maxVal)
         {
-            max_delta = temp;
-            max_index = valid_index[i];
-            m_fenmu = valid_value[i - 1];
+            maxVal = temp;
+            maxIdx = valid_index[i];
+            fenmu = valid_value[i - 1];
             maxIdxLast = valid_index[i - 1];
-        } 
+        }
     }
-    maxVal = max_delta;
-    maxIdx = max_index;
-	fenmu = m_fenmu;
 }
 
-
-void PeopleFilter(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfINc)
+// pfINa[0]  :  the most early data
+// pfINa[DataLen-1] :  the most recent data
+// DataLen : the length of the data given by the tdx swa
+void PeopleFilter(int DataLen, float *pfOUT, float *pfINa, float *pfINb, float *pfINc)
 {
-    //pfINa[0]  :  the most early data
-    //pfINa[DataLen-1] :  the most recent data
-    //DataLen : the length of the data given by the tdx swa
+    atomic_initialize(DataLen, pfOUT);
 
     int width = 7;
     int old_index = 0;
-    short counter = 1;
-	short idx_slow, idx_fast;   
+    short counter;
 
-    short* valid_index = new short[DataLen]();
-    int* vaild_val = new int[DataLen]();
+    auto valid_pair = atomic_getValidValandIdx(DataLen, pfINa);
+    auto &valid_val = valid_pair.first;
+    auto &valid_index = valid_pair.second;
 
-	valid_index[0] = 0;
-    vaild_val[0] = pfINa[0];
-	idx_slow = 0; 
+    counter = valid_index.size();
 
-    for (idx_fast = 1;idx_fast < DataLen;idx_fast++)
+    if (counter == 1)
     {
-        if (pfINa[idx_fast] != pfINa[idx_slow])
+        int tmp = (((width) < (DataLen)) ? (width) : (DataLen));
+        for (short i = 0; i < tmp; i++)
         {
-            valid_index[counter] = idx_fast;
-			idx_slow = idx_fast;
-            vaild_val[counter] = pfINa[idx_fast];
-            counter++;
+            pfOUT[i] = valid_val[0];
         }
     }
-
-    //vaild_val[1] = 0;
-
-    if (valid_index[1] < width * 2)
+    else // at least 2 valid val
     {
-
-    }
-    else
-    {
-        for (int i = 0; i < width; i++)
+        if (valid_index[1] < (width * 2 + 5))
         {
-            pfOUT[i] = vaild_val[0];
+            pfOUT[0] = valid_val[0];
+            pfOUT[valid_index[1]] = valid_val[1];
+        }
+        else
+        {
+            for (int i = 0; i < width; i++)
+            {
+                pfOUT[i] = valid_val[0];
+            }
 
+            for (int i = valid_index[1] - width; i < valid_index[1]; i++)
+            {
+                pfOUT[i] = valid_val[1];
+            }
+        }
+
+        for (int i = 2; i < counter - 1; i++)
+        {
+            int last_idx = valid_index[i - 1];
+            int current_idx = valid_index[i];
+            for (int k = last_idx; k < last_idx + width; k++)
+            {
+                pfOUT[k] = valid_val[i - 1];
+            }
+            for (int k = current_idx - width; k < current_idx; k++)
+            {
+                pfOUT[k] = valid_val[i];
+            }
+        }
+
+        int last_index = valid_index[counter - 1];
+        if (DataLen - last_index < width)
+        {
+            for (int i = last_index - width; i < DataLen; i++)
+            {
+                pfOUT[i] = pfINa[last_index];
+            }
+        }
+        else
+        {
+            for (int i = last_index - width; i < last_index + width - 1; i++)
+            {
+                pfOUT[i] = pfINa[last_index];
+            }
         }
     }
-
-    for (int i = 1; i < counter - 1; i++)
-    {
-        int ref_index = valid_index[i];
-        for (int k = ref_index - width;k < ref_index + width; k++)
-        {
-            pfOUT[k] = vaild_val[i];
-        }
-    }
-
-    int last_index = valid_index[counter - 1];
-
-    if (DataLen - last_index < width )
-    {
-        for (int i = last_index - width; i < DataLen; i++)
-        {
-            pfOUT[i] = pfINa[last_index];
-        }
-    }
-    else
-    {
-        for (int i = last_index - width; i < last_index + width; i++)
-        {
-            pfOUT[i] = pfINa[last_index];
-        }
-	}
- 
-    delete[] valid_index;
-    delete[] vaild_val;
 }
 
-void MaxDeltaDate(int DataLen,float* pfOUT,float* pfINa,float* pfINb,float* pfINc)
+void MaxDeltaDate(int DataLen, float *pfOUT, float *pfINa, float *pfINb, float *pfINc)
 {
+    atomic_initialize(DataLen, pfOUT);
 
-#if 0
-    int old_index = 0;
-    short counter = 1;
-    short max_delta_idx;
-    short idx_slow, idx_fast;
-    
-    short valid_index[140];
-    int valid_value[140];
-    valid_index[0] = 0;
-    valid_value[0] = pfINa[0];
-    idx_slow = 0;
-    max_delta_idx = 0;
-    
-    float max_delta = 1;
-    
-    for (idx_fast = 1;idx_fast < DataLen;idx_fast++)
-    {
-        if (pfINa[idx_fast] != pfINa[idx_slow])
-        {
-            valid_index[counter] = idx_fast;
-            valid_value[counter] = pfINa[idx_fast];
-            idx_slow = idx_fast;
-            counter++;
-        }
-    }
-    
-    int temp = 0;
-    int max_index = 0;
-    for (int i = 2; i < counter; i++)
-    {
-        temp = valid_value[i - 1] - valid_value[i];
-    
-        if (temp > max_delta)
-        {
-            max_delta = temp;
-            max_index = valid_index[i];
-        }
-    }
-
-#else
-    float max_delta, fenmu, max_index;
+    float fenmu;
+    int max_delta;
+    short max_index;
 
     atomic_find_max(DataLen, max_delta, max_index, fenmu, pfINa, pfINb, pfINc);
-#endif
+
     float out = pfINb[(int)max_index] - 1000000;
-    pfOUT[DataLen - 1] = out;
-    pfOUT[DataLen - 2] = out;
-    pfOUT[DataLen - 3] = out;
-    pfOUT[DataLen - 4] = out;
+    atomic_finalize(DataLen, pfOUT, out);
 }
 
-void FindMaxDelta(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+void FindMaxDelta(int DataLen, float *pfOUT, float *pfINa, float *pfINb, float *pfINc)
 {
     ////pfINa[0] is the most early data
-    //pfINa[DataLen-1] is the most recent data
-    //DataLen is the length of the data given by the tdx swa
-#if 0
-    int old_index = 0;
-    short counter = 1;
-    short max_delta_idx;
-    short idx_slow, idx_fast;
-    
-    short valid_index[140];
-    int valid_value[140];
-    valid_index[0] = 0;
-    valid_value[0] = pfINa[0];
-    idx_slow = 0;
-    max_delta_idx = 0;
-    
-    float max_delta = 1;
-    
-    for (idx_fast = 1;idx_fast < DataLen;idx_fast++)
+    // pfINa[DataLen-1] is the most recent data
+    // DataLen is the length of the data given by the tdx swa
+
+    atomic_initialize(DataLen, pfOUT);
+
+    float fenmu, res;
+    int max_delta;
+    short max_index;
+
+    atomic_find_max(DataLen, max_delta, max_index, fenmu, pfINa, pfINb, pfINc);
+
+    if (max_index < 0 || max_index >= DataLen)
     {
-        if (pfINa[idx_fast] != pfINa[idx_slow])
-        {
-            valid_index[counter] = idx_fast;
-            valid_value[counter] = pfINa[idx_fast];
-            idx_slow = idx_fast;
-            counter++;
-        }
-    }
-    
-    int temp = 0;
-    float fenmu = 0;
-    for (int i = 2; i < counter; i++)
-    {
-        temp = valid_value[i - 1] - valid_value[i];
-    
-        //pfOUT[200 + i] = temp;
-        /*temp = 100 * (temp / valid_value[i - 1]);*/
-        if (temp > max_delta)
-        {
-                max_delta = temp;
-                fenmu = valid_value[i - 1];
-        }
-        //pfOUT[250 + i] = max_delta;
-        //pfOUT[300 + i] = fenmu;
+        atomic_finalize(DataLen, pfOUT, -1);
+        return;
     }
 
-#else
-	float max_delta, fenmu, max_idx;
-    
-	atomic_find_max(DataLen, max_delta, max_idx, fenmu, pfINa, pfINb, pfINc);
-#endif
 
-    pfOUT[DataLen - 1] = (max_delta / fenmu) * 100;
-    pfOUT[DataLen - 2] = (max_delta / fenmu) * 100;
-    pfOUT[DataLen - 3] = (max_delta / fenmu) * 100;
-    pfOUT[DataLen - 4] = (max_delta / fenmu) * 100;
-
- }
-
+    res = (max_delta / fenmu) * 100;
+    atomic_finalize(DataLen, pfOUT, res);
+}
 
 // Find the Highest Price after the Max Delta Occurs  [150 Days]
-// pfINa: Stock People data 
+// pfINa: Stock People data
 // pfINb: Stock Price data : H
-void MaxDeltaMaxPrice(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+void MaxDeltaMaxPrice(int DataLen, float *pfOUT, float *pfINa, float *pfINb, float *pfINc)
 {
+
+    atomic_initialize(DataLen, pfOUT);
     int search_time = 150;
 
-    int old_index = 0;
-    short counter = 1;
-    short max_delta_idx;
-    short idx_slow, idx_fast;
+    float fenmu, res;
+    int max_delta;
+    short max_index;
+    atomic_find_max(DataLen, max_delta, max_index, fenmu, pfINa, pfINb, pfINc);
 
-    short valid_index[140];
-    int valid_value[140];
-    valid_index[0] = 0;
-    valid_value[0] = pfINa[0];
-    idx_slow = 0;
-    max_delta_idx = 0;
-
-    float max_delta = 1;
-
-    for (idx_fast = 1;idx_fast < DataLen;idx_fast++)
-    {
-        if (pfINa[idx_fast] != pfINa[idx_slow])
-        {
-            valid_index[counter] = idx_fast;
-            valid_value[counter] = pfINa[idx_fast];
-            idx_slow = idx_fast;
-            counter++;
-        }
-    }
-
-    int temp = 0;
-    int max_index = 0;
-    for (int i = 2; i < counter; i++)
-    {
-        temp = valid_value[i - 1] - valid_value[i];
-
-        if (temp > max_delta)
-        {
-            max_delta = temp;
-            max_index = valid_index[i];
-        }
-    }
-
-
-	int limit = DataLen - max_index > 150 ? (max_index + 150) : DataLen;
-	float search_max = pfINb[max_index];
+    int limit = DataLen - max_index > 150 ? (max_index + 150) : DataLen;
+    float search_max = pfINb[max_index];
     for (int kk = max_index; kk < limit; kk++)
     {
         if (pfINb[kk] > search_max)
@@ -317,62 +239,25 @@ void MaxDeltaMaxPrice(int DataLen, float* pfOUT, float* pfINa, float* pfINb, flo
     }
 
     float out = search_max;
-    pfOUT[DataLen - 1] = out;
-    pfOUT[DataLen - 2] = out;
-    pfOUT[DataLen - 3] = out;
-    pfOUT[DataLen - 4] = out;
+    atomic_finalize(DataLen, pfOUT, out);
 }
 
-
 // Find the Highest Yield in 100 percent after the Max Delta Occurs  [150 Days]
-// pfINa: Stock People data 
+// pfINa: Stock People data
 // pfINb: Stock Price data : H
 // IGNORE: IGNORE the decrese of the first period
-void MaxDeltaMaxYield(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+void MaxDeltaMaxYield(int DataLen, float *pfOUT, float *pfINa, float *pfINb, float *pfINc)
 {
+    atomic_initialize(DataLen, pfOUT);
     int search_time = 150;
 
-    int old_index = 0;
-    short counter = 1;
-    short max_delta_idx;
-    short idx_slow, idx_fast;
-
-    short valid_index[140];
-    int valid_value[140];
-    valid_index[0] = 0;
-    valid_value[0] = pfINa[0];
-    idx_slow = 0;
-    max_delta_idx = 0;
-
-    float max_delta = 1;
-
-    for (idx_fast = 1;idx_fast < DataLen;idx_fast++)
-    {
-        if (pfINa[idx_fast] != pfINa[idx_slow])
-        {
-            valid_index[counter] = idx_fast;
-            valid_value[counter] = pfINa[idx_fast];
-            idx_slow = idx_fast;
-            counter++;
-        }
-    }
-
-    int temp = 0;
-    int max_index = 0;
-    for (int i = 2; i < counter; i++)//IGNORE: IGNORE the decrese of the first period : i = 2 
-    {
-        temp = valid_value[i - 1] - valid_value[i];
-
-        if (temp > max_delta)
-        {
-            max_delta = temp;
-            max_index = valid_index[i];
-        }
-    }
-
+    float fenmu, res;
+    int max_delta;
+    short max_index;
+    atomic_find_max(DataLen, max_delta, max_index, fenmu, pfINa, pfINb, pfINc);
 
     int limit = DataLen - max_index > 150 ? (max_index + 150) : DataLen;
-	float start = pfINb[max_index];
+    float start = pfINb[max_index];
     float search_max = pfINb[max_index];
     for (int kk = max_index; kk < limit; kk++)
     {
@@ -383,65 +268,64 @@ void MaxDeltaMaxYield(int DataLen, float* pfOUT, float* pfINa, float* pfINb, flo
     }
 
     float out = 100 * ((search_max - start) / start);
-    pfOUT[DataLen - 1] = out;
-    pfOUT[DataLen - 2] = out;
-    pfOUT[DataLen - 3] = out;
-    pfOUT[DataLen - 4] = out;
+    atomic_finalize(DataLen, pfOUT, out);
 }
 
-// pfINa: Stock People 
+// pfINa: Stock People
 // pfINb: Close Price
-// pfINc: MA5 
-void AmplitudeWave(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+// pfINc: MA5
+void AmplitudeWave(int DataLen, float *pfOUT, float *pfINa, float *pfINb, float *pfINc)
 {
-    float max_delta, fenmu, p_stop, p_start;
 
-	float max_val = -1;
-	float min_val = 1000;    
-    float mean_val = 0;
-
-    atomic_find_max(DataLen, max_delta, p_stop, fenmu, pfINa, pfINb, pfINc, p_start);
-    
-
-    for (int i = p_start; i <= p_stop; i++)
-    {
-        if (pfINb[i] > max_val)
-        {
-            max_val = pfINb[i];
-        }
-        else if (pfINb[i] < min_val) 
-        {
-			min_val = pfINb[i];
-        }
-		mean_val += pfINb[i];
-    }
-    
-	mean_val = mean_val / (p_stop - p_start + 1);
-    float out = 100 * ((max_val - min_val) / mean_val);
-    pfOUT[DataLen - 1] = out;
-
+    atomic_initialize(DataLen, pfOUT);
 }
 
-
-
-//���صĺ���
-PluginTCalcFuncInfo g_CalcFuncSets[] = 
+//Cal the lastest decrease value
+//pfINa : Stock People
+void LastestDecrease(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
 {
-    {1,(pPluginFUNC)&PeopleFilter},
-    {2,(pPluginFUNC)&MaxDeltaDate},
-    {3,(pPluginFUNC)&FindMaxDelta},
-    {4,(pPluginFUNC)&MaxDeltaMaxPrice},
-    {5,(pPluginFUNC)&MaxDeltaMaxYield},
-    {6,(pPluginFUNC)&AmplitudeWave},
-    {0,NULL},
+	atomic_initialize(DataLen, pfOUT);
+
+    float fenmu;
+    float LastestDecrease = -1;
+    auto valid_pair = atomic_getValidValandIdx(DataLen, pfINa);
+    auto& valid_value = valid_pair.first;
+    auto& valid_index = valid_pair.second;
+    
+	int len = valid_value.size();
+    if (len > 1)
+    {
+		fenmu = valid_value[len - 2];
+        if (fenmu != 0)
+        {
+            LastestDecrease = ((fenmu - (float)valid_value[len - 1]) / fenmu) * 100.0f;
+        } 
+    }
+
+	atomic_finalize(DataLen, pfOUT, LastestDecrease);
+}
+
+// DO NOT TOUCH THIS 
+// Register All functions here
+PluginTCalcFuncInfo g_CalcFuncSets[] =
+    {
+        {1, (pPluginFUNC)&PeopleFilter},
+        {2, (pPluginFUNC)&MaxDeltaDate},
+        {3, (pPluginFUNC)&FindMaxDelta},
+        {4, (pPluginFUNC)&MaxDeltaMaxPrice},
+        {5, (pPluginFUNC)&MaxDeltaMaxYield},
+        {6, (pPluginFUNC)&AmplitudeWave},
+        {7, (pPluginFUNC)&LastestDecrease},
+        {0, NULL},
 };
 
-//������TCalc��ע�ắ��
-BOOL RegisterTdxFunc(PluginTCalcFuncInfo** pFun)
+// DO NOT TOUCH THIS 
+// Register All functions here
+BOOL RegisterTdxFunc(PluginTCalcFuncInfo **pFun)
 {
-    if(*pFun==NULL)
+    if (*pFun == NULL)
     {
-        (*pFun)=g_CalcFuncSets;
+        (*pFun) = g_CalcFuncSets;
         return TRUE;
     }
     return FALSE;
