@@ -324,11 +324,11 @@ void AmplitudeWave(int DataLen, float *pfOUT, float *pfINa, float *pfINb, float 
 
 //Cal the lastest decrease value
 //pfINa : Stock People
-void LastestDecrease(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+void Nminus0_Decrease(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
 {
 	atomic_initialize(DataLen, pfOUT);
 
-    float fenmu;
+    float fenmu = 1;
     float LastestDecrease = -1;
     auto valid_pair = atomic_getValidValandIdx(DataLen, pfINa);
     auto& valid_value = valid_pair.first;
@@ -346,6 +346,158 @@ void LastestDecrease(int DataLen, float* pfOUT, float* pfINa, float* pfINb, floa
 
 	atomic_finalize(DataLen, pfOUT, LastestDecrease);
 }
+
+//Cal the lastest decrease value
+//pfINa : Stock People
+void Nminus1_Decrease(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+{
+    atomic_initialize(DataLen, pfOUT);
+
+    float fenmu = 1;
+    float LastestDecrease = -1;
+    auto valid_pair = atomic_getValidValandIdx(DataLen, pfINa);
+    auto& valid_value = valid_pair.first;
+    auto& valid_index = valid_pair.second;
+
+    int len = valid_value.size();
+    if (len > 2)
+    {
+        fenmu = valid_value[len - 3];
+        if (fenmu != 0)
+        {
+            LastestDecrease = ((fenmu - (float)valid_value[len - 2]) / fenmu) * 100.0f;
+        }
+    }
+
+    atomic_finalize(DataLen, pfOUT, LastestDecrease);
+}
+
+
+//Cal the lastest decrease value
+//pfINa : Stock People
+void Nminus2_Decrease(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+{
+    atomic_initialize(DataLen, pfOUT);
+
+    float fenmu = 1;
+    float LastestDecrease = -1;
+    auto valid_pair = atomic_getValidValandIdx(DataLen, pfINa);
+    auto& valid_value = valid_pair.first;
+    auto& valid_index = valid_pair.second;
+
+    int len = valid_value.size();
+    if (len > 3)
+    {
+        fenmu = valid_value[len - 4];
+        if (fenmu != 0)
+        {
+            LastestDecrease = ((fenmu - (float)valid_value[len - 3]) / fenmu) * 100.0f;
+        }
+    }
+
+    atomic_finalize(DataLen, pfOUT, LastestDecrease);
+}
+
+void m_12decrese(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+{
+    atomic_initialize(DataLen, pfOUT);
+
+    float res = -1;
+    float factor = 0.05;
+    float m_2025s1, m_2025s2, m_2025s3, m_2024s4;
+	bool flag1, flag2;
+    
+
+    auto valid_pair = atomic_getValidValandIdx(DataLen, pfINa);
+    auto& valid_value = valid_pair.first;
+    auto& valid_index = valid_pair.second;
+
+    int len = valid_value.size();
+    if (len > 4)
+    {
+        m_2024s4 = valid_value[len - 4]; // 2024 season 4
+        m_2025s1 = valid_value[len - 3]; // 2025 season 1
+        m_2025s2 = valid_value[len - 2]; // 2025 season 2
+        m_2025s3 = valid_value[len - 1]; // 2025 season 3
+
+		flag1 = (m_2024s4 > m_2025s1 * (1 + factor));
+        flag2 = (m_2025s1 > m_2025s2 * (1 + factor));
+       
+        if (flag1 && flag2)
+        {
+			res = ((m_2024s4 - m_2025s2) / m_2024s4)  * 100.0f;
+        }
+    }
+    atomic_finalize(DataLen, pfOUT, res);
+}
+
+void m_23decrese(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+{
+    atomic_initialize(DataLen, pfOUT);
+
+    float res = -1;
+    float factor = 0.05;
+    float m_2025s1, m_2025s2, m_2025s3, m_2024s4;
+    bool flag1, flag2;
+
+
+    auto valid_pair = atomic_getValidValandIdx(DataLen, pfINa);
+    auto& valid_value = valid_pair.first;
+    auto& valid_index = valid_pair.second;
+
+    int len = valid_value.size();
+    if (len > 3)
+    {
+        m_2025s1 = valid_value[len - 3]; // 2025 season 1
+        m_2025s2 = valid_value[len - 2]; // 2025 season 2
+        m_2025s3 = valid_value[len - 1]; // 2025 season 3
+
+        flag1 = (m_2025s1 > m_2025s2 * (1 + factor));
+        flag2 = (m_2025s2 > m_2025s3 * (1 + factor));
+
+        if (flag1 && flag2)
+        {
+            res = ((m_2025s1 - m_2025s3) / m_2025s1) * 100.0f;
+        }
+    }
+    atomic_finalize(DataLen, pfOUT, res);
+}
+
+void m_123decrese(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+{
+    atomic_initialize(DataLen, pfOUT);
+
+    float res = -1;
+    float factor = 0.05;
+    float m_2025s1, m_2025s2, m_2025s3, m_2024s4;
+    bool flag1, flag2, flag3;
+
+
+    auto valid_pair = atomic_getValidValandIdx(DataLen, pfINa);
+    auto& valid_value = valid_pair.first;
+    auto& valid_index = valid_pair.second;
+
+    int len = valid_value.size();
+    if (len > 4)
+    {
+        m_2024s4 = valid_value[len - 4]; // 2024 season 4
+        m_2025s1 = valid_value[len - 3]; // 2025 season 1
+        m_2025s2 = valid_value[len - 2]; // 2025 season 2
+        m_2025s3 = valid_value[len - 1]; // 2025 season 3
+
+        flag1 = (m_2024s4 > m_2025s1 * (1 + factor));
+        flag2 = (m_2025s1 > m_2025s2 * (1 + factor));
+        flag3 = (m_2025s2 > m_2025s3 * (1 + factor));
+
+        if (flag1 && flag2 && flag3)
+        {
+            res = ((m_2024s4 - m_2025s3) / m_2024s4) * 100.0f;
+        }
+    }
+    atomic_finalize(DataLen, pfOUT, res);
+}
+
+
 
 void findMaxfundIncrease(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
 {
@@ -372,6 +524,12 @@ void findMaxfundIncreaseDate(int DataLen, float* pfOUT, float* pfINa, float* pfI
     atomic_finalize(DataLen, pfOUT, out);
 }
 
+void test_len(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+{
+    float res = pfINa[0]-1000000;
+    atomic_finalize(DataLen, pfOUT, res);
+}
+
 // DO NOT TOUCH THIS 
 // Register All functions here
 PluginTCalcFuncInfo g_CalcFuncSets[] =
@@ -382,9 +540,15 @@ PluginTCalcFuncInfo g_CalcFuncSets[] =
         {4, (pPluginFUNC)&MaxDeltaMaxPrice},
         {5, (pPluginFUNC)&MaxDeltaMaxYield},
         {6, (pPluginFUNC)&AmplitudeWave},
-        {7, (pPluginFUNC)&LastestDecrease},
-        {8, (pPluginFUNC)&findMaxfundIncrease},
-        {9, (pPluginFUNC)&findMaxfundIncreaseDate},
+		{8, (pPluginFUNC)&Nminus0_Decrease},//1 consecutive decrease
+        {9, (pPluginFUNC)&Nminus1_Decrease},//1 consecutive decrease
+        {10, (pPluginFUNC)&Nminus2_Decrease},//1 consecutive decrease
+        {11, (pPluginFUNC)&findMaxfundIncrease},
+        {12, (pPluginFUNC)&findMaxfundIncreaseDate},
+        {13, (pPluginFUNC)&test_len},
+		{14, (pPluginFUNC)&m_12decrese}, // 2 consecutive decrease
+		{15, (pPluginFUNC)&m_23decrese}, // 2 consecutive decrease
+		{16, (pPluginFUNC)&m_123decrese},// 3 consecutive decrease
         {0, NULL},
 };
 
