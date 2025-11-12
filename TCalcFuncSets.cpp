@@ -202,13 +202,13 @@ void PeopleFilter(int DataLen, float *pfOUT, float *pfINa, float *pfINb, float *
         if (counter >= 2)
         {
             int index_2 = valid_index[counter - 2];
-            for (int k = index_2; k < width; k++)
+            for (int k = index_2; k < index_2 + width; k++)
             {
                 pfOUT[k] = valid_val[counter - 2];
             }
         }
         
-
+ 
         int last_index = valid_index[counter - 1];
         if (DataLen - last_index < width)
         {
