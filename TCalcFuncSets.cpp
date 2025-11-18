@@ -9,6 +9,7 @@
 #include <fstream>
 #include <sstream>
 #include <cctype> // 用于 isdigit 函数
+#include <algorithm>
 
 float defaultValue = 0;
 
@@ -607,9 +608,30 @@ void findMaxfundIncreaseDate(int DataLen, float* pfOUT, float* pfINa, float* pfI
     atomic_finalize(DataLen, pfOUT, out);
 }
 
+std::string formatNumber(float num) {
+    // 将浮点数四舍五入为整数
+    int intNum = static_cast<int>(std::round(num));
+
+    // 确保数字在有效范围内
+    if (intNum < 1) intNum = 1;
+    if (intNum > 999999) intNum = 999999;
+
+    // 使用sprintf格式化
+    char buffer[7]; // 6个字符 + 结束符
+    std::snprintf(buffer, sizeof(buffer), "%06d", intNum);
+
+    return std::string(buffer);
+}
+
 //# 13
-void CSV_TEST(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+void plot_signal_from_csv(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
 {
+    int column_idx = 0;
+    std::vector<int> signal_idx;
+    std::vector<float> code_idx_float;
+
+    atomic_initialize(DataLen, pfOUT);
+
     auto csv = CSV_LoadCSVFromResource();
     if (csv.empty())
     {
@@ -619,11 +641,53 @@ void CSV_TEST(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfIN
 
     auto data = CSV_ParseCSV(csv);
 
-    // 测试输出 CSV 内容
+    std::string msg;
+    for (auto& row : data)
+    {
+        for (auto& cell : row)
+        {
+            msg += cell + " | ";
+        }
+        msg += "\n";
+    }
+    //MessageBoxA(NULL, msg.c_str(), "CSV Content", 0);
 
-    auto row_1 = data[1];
-    int a = std::stof(row_1[0]);
-    int b = std::stof(row_1[1]);
+    // 测试输出 CSV 内容
+    for (int i = DataLen - 1; i > DataLen - 10; i++)
+    {
+        pfOUT[i] = 100;
+    }
+    code_idx_float.push_back(-1);
+    auto code_list = data[0];
+    for (int i = 1; i < code_list.size(); i++)
+    {
+        code_idx_float.push_back(std::stof(code_list[i]));
+    }
+    auto it = std::find(code_idx_float.begin(), code_idx_float.end(), pfINb[DataLen - 1]);
+    if (it != code_idx_float.end()) {
+        column_idx =  std::distance(code_idx_float.begin(), it);
+    }
+    else
+    {
+
+    }
+
+
+
+    for (int i = 2; i < data.size(); i++)
+    {
+        auto tmp = data[i];
+        signal_idx.push_back(std::stoi(tmp[column_idx]));
+    }
+
+ 
+    //for (int i = 0; i < signal_idx.size(); i++)
+    //{
+    //    pfOUT[signal_idx[i]] = 36;
+    //}
+
+    //int a = std::stof(row_1[0]);
+    //int b = std::stof(row_1[1]);
 
     //std::string msg;
     //for (auto& row : data)
@@ -636,7 +700,7 @@ void CSV_TEST(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfIN
     //}
 
     //MessageBoxA(NULL, msg.c_str(), "CSV Content", 0);
-    atomic_finalize(DataLen, pfOUT, a);
+    //atomic_finalize(DataLen, pfOUT, a);
 }
 
 // DO NOT TOUCH THIS 
@@ -654,7 +718,7 @@ PluginTCalcFuncInfo g_CalcFuncSets[] =
         {10, (pPluginFUNC)&Nminus2_Decrease},//1 consecutive decrease
         {11, (pPluginFUNC)&findMaxfundIncrease},
         {12, (pPluginFUNC)&findMaxfundIncreaseDate},
-        {13, (pPluginFUNC)&CSV_TEST},
+        {13, (pPluginFUNC)&plot_signal_from_csv},
 		{14, (pPluginFUNC)&m_12decrese}, // 2 consecutive decrease
 		{15, (pPluginFUNC)&m_23decrese}, // 2 consecutive decrease
 		{16, (pPluginFUNC)&m_123decrese},// 3 consecutive decrease

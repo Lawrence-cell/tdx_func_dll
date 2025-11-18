@@ -43,7 +43,7 @@ END
 
 #endif    // APSTUDIO_INVOKED
 
-IDR_CSV1                CSV                     "test.csv"
+IDR_CSV1                CSV                     "gather_log.csv"
 
 
 #endif    // 中文(简体，中国) resources
