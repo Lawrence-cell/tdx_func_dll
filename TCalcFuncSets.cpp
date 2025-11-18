@@ -8,8 +8,23 @@
 #include "resource1.h"
 #include <fstream>
 #include <sstream>
+#include <cctype> // 用于 isdigit 函数
 
 float defaultValue = 0;
+
+bool isAllDigits(const std::string& str) {
+    // 检查字符串是否为空
+    if (str.empty()) return false;
+
+    // 检查每个字符是否为数字
+    for (char c : str) {
+        if (!std::isdigit(static_cast<unsigned char>(c))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 
 std::string CSV_LoadCSVFromResource()
 {
