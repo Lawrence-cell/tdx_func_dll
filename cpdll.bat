@@ -1,0 +1,1 @@
+copy "C:\Users\yangguang\Documents\MineStock\Debug\TestPluginTCale.dll" "D:\guotaihaitong\newVer\T0002\dlls\"

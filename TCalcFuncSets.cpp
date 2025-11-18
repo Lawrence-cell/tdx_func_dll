@@ -1,12 +1,70 @@
-#include "stdafx.h"
+﻿#include "stdafx.h"
 #include "TCalcFuncSets.h"
 #include <stdlib.h>
 #include <vector>
 #include <iostream>
 #include <algorithm>
 #include <utility>
+#include "resource1.h"
+#include <fstream>
+#include <sstream>
 
 float defaultValue = 0;
+
+std::string CSV_LoadCSVFromResource()
+{
+    HMODULE hMod = GetModuleHandleA("TestPluginTCale.dll"); // DLL 名称，可改
+    if (!hMod)
+    {
+        MessageBoxA(NULL, "hMod not found", "Error", 0);
+        return {};
+    }
+       
+
+    // 根据资源 ID 与资源类型加载
+    HRSRC hRes = FindResourceA(hMod, MAKEINTRESOURCEA(IDR_CSV1), "CSV");
+    if (!hRes)
+    {
+        MessageBoxA(NULL, "CSV not found", "Error", 0);
+        return {};
+    }
+        
+
+    DWORD size = SizeofResource(hMod, hRes);
+    HGLOBAL hData = LoadResource(hMod, hRes);
+    if (!hData)
+        return {};
+
+    const char* pData = (const char*)LockResource(hData);
+    if (!pData)
+        return {};
+
+    return std::string(pData, size);
+}
+
+std::vector<std::vector<std::string>> CSV_ParseCSV(const std::string& csv)
+{
+    std::vector<std::vector<std::string>> rows;
+
+    std::stringstream ss(csv);
+    std::string line;
+
+    while (std::getline(ss, line))
+    {
+        std::vector<std::string> cols;
+        std::stringstream ls(line);
+        std::string cell;
+
+        while (std::getline(ls, cell, ','))  // 简单分割
+        {
+            cols.push_back(cell);
+        }
+
+        rows.push_back(cols);
+    }
+
+    return rows;
+}
 
 static void atomic_finalize(int DataLen, float *pfOUT, float res)
 {
@@ -534,10 +592,36 @@ void findMaxfundIncreaseDate(int DataLen, float* pfOUT, float* pfINa, float* pfI
     atomic_finalize(DataLen, pfOUT, out);
 }
 
-void test_len(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+//# 13
+void CSV_TEST(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
 {
-    float res = pfINa[0]-1000000;
-    atomic_finalize(DataLen, pfOUT, res);
+    auto csv = CSV_LoadCSVFromResource();
+    if (csv.empty())
+    {
+        MessageBoxA(NULL, "CSV not found", "Error", 0);
+        return;
+    }
+
+    auto data = CSV_ParseCSV(csv);
+
+    // 测试输出 CSV 内容
+
+    auto row_1 = data[1];
+    int a = std::stof(row_1[0]);
+    int b = std::stof(row_1[1]);
+
+    //std::string msg;
+    //for (auto& row : data)
+    //{
+    //    for (auto& cell : row)
+    //    {
+    //        msg += cell + " | ";
+    //    }
+    //    msg += "\n";
+    //}
+
+    //MessageBoxA(NULL, msg.c_str(), "CSV Content", 0);
+    atomic_finalize(DataLen, pfOUT, a);
 }
 
 // DO NOT TOUCH THIS 
@@ -555,7 +639,7 @@ PluginTCalcFuncInfo g_CalcFuncSets[] =
         {10, (pPluginFUNC)&Nminus2_Decrease},//1 consecutive decrease
         {11, (pPluginFUNC)&findMaxfundIncrease},
         {12, (pPluginFUNC)&findMaxfundIncreaseDate},
-        {13, (pPluginFUNC)&test_len},
+        {13, (pPluginFUNC)&CSV_TEST},
 		{14, (pPluginFUNC)&m_12decrese}, // 2 consecutive decrease
 		{15, (pPluginFUNC)&m_23decrese}, // 2 consecutive decrease
 		{16, (pPluginFUNC)&m_123decrese},// 3 consecutive decrease
