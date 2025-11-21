@@ -665,21 +665,23 @@ void dump_data(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfI
 {
     
 
-    if (DataLen < pfINc[DataLen - 1]  || DataLen >= 2)
+    if (DataLen >=1)
     {
-        std::string filename = std::to_string(DataLen) +  ".txt";
-        std::ofstream file(std::to_string(DataLen));
+        std::string filename = "D:\\stock_data\\"+std::to_string(DataLen) + ".txt";
+        std::ofstream file(filename);
 
         if (!file.is_open()) {
-            std::cerr << "错误: 无法创建文件 " << filename << std::endl;
-            return ;
+            std::cerr << "err" << filename << std::endl;
+            return;
         }
         // 写入数组数据，每行一个浮点数
         for (size_t i = 0; i < DataLen; i++) {
             file << pfINa[i] << std::endl;
         }
         file.close();
+
     }
+    atomic_finalize(DataLen, pfOUT, 1);
 
     
 }
