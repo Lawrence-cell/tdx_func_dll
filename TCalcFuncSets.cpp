@@ -626,81 +626,62 @@ std::string formatNumber(float num) {
 //# 13
 void plot_signal_from_csv(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
 {
-    int column_idx = 0;
-    std::vector<int> signal_idx;
-    std::vector<float> code_idx_float;
-
-    atomic_initialize(DataLen, pfOUT);
-
-    auto csv = CSV_LoadCSVFromResource();
-    if (csv.empty())
-    {
-        MessageBoxA(NULL, "CSV not found", "Error", 0);
-        return;
-    }
-
-    auto data = CSV_ParseCSV(csv);
-
-    std::string msg;
-    for (auto& row : data)
-    {
-        for (auto& cell : row)
-        {
-            msg += cell + " | ";
-        }
-        msg += "\n";
-    }
-    //MessageBoxA(NULL, msg.c_str(), "CSV Content", 0);
-
-    // 测试输出 CSV 内容
-    for (int i = DataLen - 1; i > DataLen - 10; i++)
-    {
-        pfOUT[i] = 100;
-    }
-    code_idx_float.push_back(-1);
-    auto code_list = data[0];
-    for (int i = 1; i < code_list.size(); i++)
-    {
-        code_idx_float.push_back(std::stof(code_list[i]));
-    }
-    auto it = std::find(code_idx_float.begin(), code_idx_float.end(), pfINb[DataLen - 1]);
-    if (it != code_idx_float.end()) {
-        column_idx =  std::distance(code_idx_float.begin(), it);
-    }
-    else
-    {
-
-    }
 
 
-
-    for (int i = 2; i < data.size(); i++)
-    {
-        auto tmp = data[i];
-        signal_idx.push_back(std::stoi(tmp[column_idx]));
-    }
-
- 
-    //for (int i = 0; i < signal_idx.size(); i++)
+    //auto csv = CSV_LoadCSVFromResource();
+    //if (csv.empty())
     //{
-    //    pfOUT[signal_idx[i]] = 36;
+    //    MessageBoxA(NULL, "CSV not found", "Error", 0);
+    //    return;
     //}
 
+    //auto data = CSV_ParseCSV(csv);
+
+    //// 测试输出 CSV 内容
+
+    //auto row_1 = data[1];
     //int a = std::stof(row_1[0]);
     //int b = std::stof(row_1[1]);
 
-    //std::string msg;
-    //for (auto& row : data)
-    //{
-    //    for (auto& cell : row)
-    //    {
-    //        msg += cell + " | ";
-    //    }
-    //    msg += "\n";
-    //}
+    ////std::string msg;
+    ////for (auto& row : data)
+    ////{
+    ////    for (auto& cell : row)
+    ////    {
+    ////        msg += cell + " | ";
+    ////    }
+    ////    msg += "\n";
+    ////}
 
-    //MessageBoxA(NULL, msg.c_str(), "CSV Content", 0);
+    ////MessageBoxA(NULL, msg.c_str(), "CSV Content", 0);
     //atomic_finalize(DataLen, pfOUT, a);
+}
+
+// #17
+//pfIna : data
+//pfInb : share code
+//pfInc : history len
+void dump_data(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+{
+    
+
+    if (DataLen < pfINc[DataLen - 1]  || DataLen >= 2)
+    {
+        std::string filename = std::to_string(DataLen) +  ".txt";
+        std::ofstream file(std::to_string(DataLen));
+
+        if (!file.is_open()) {
+            std::cerr << "错误: 无法创建文件 " << filename << std::endl;
+            return ;
+        }
+        // 写入数组数据，每行一个浮点数
+        for (size_t i = 0; i < DataLen; i++) {
+            file << pfINa[i] << std::endl;
+        }
+        file.close();
+    }
+
+    
 }
 
 // DO NOT TOUCH THIS 
@@ -722,6 +703,7 @@ PluginTCalcFuncInfo g_CalcFuncSets[] =
 		{14, (pPluginFUNC)&m_12decrese}, // 2 consecutive decrease
 		{15, (pPluginFUNC)&m_23decrese}, // 2 consecutive decrease
 		{16, (pPluginFUNC)&m_123decrese},// 3 consecutive decrease
+        {17, (pPluginFUNC)&dump_data},
         {0, NULL},
 };
 
