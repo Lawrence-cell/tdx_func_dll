@@ -661,30 +661,30 @@ void plot_signal_from_csv(int DataLen, float* pfOUT, float* pfINa, float* pfINb,
 //pfIna : data
 //pfInb : share code
 //pfInc : history len
-void dump_data(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
-{
-    
-
-    if (DataLen >=1)
-    {
-        std::string filename = "D:\\stock_data\\"+std::to_string(DataLen) + ".txt";
-        std::ofstream file(filename);
-
-        if (!file.is_open()) {
-            std::cerr << "err" << filename << std::endl;
-            return;
-        }
-        // 写入数组数据，每行一个浮点数
-        for (size_t i = 0; i < DataLen; i++) {
-            file << pfINa[i] << std::endl;
-        }
-        file.close();
-
-    }
-    atomic_finalize(DataLen, pfOUT, 1);
-
-    
-}
+//void dump_data(int DataLen, float* pfOUT, float* pfINa, float* pfINb, float* pfINc)
+//{
+//    
+//
+//    if (DataLen >=1)
+//    {
+//    //    std::string filename = "D:\\stock_data\\"+std::to_string(DataLen) + ".txt";
+//    //    std::ofstream file(filename);
+//
+//    //    if (!file.is_open()) {
+//    //        std::cerr << "err" << filename << std::endl;
+//    //        return;
+//    //    }
+//    //    // 写入数组数据，每行一个浮点数
+//    //    for (size_t i = 0; i < DataLen; i++) {
+//    //        file << pfINa[i] << std::endl;
+//    //    }
+//    //    file.close();
+//
+//    //}
+//    atomic_finalize(DataLen, pfOUT, 1);
+//
+//    
+//}
 
 // DO NOT TOUCH THIS 
 // Register All functions here
@@ -705,7 +705,6 @@ PluginTCalcFuncInfo g_CalcFuncSets[] =
 		{14, (pPluginFUNC)&m_12decrese}, // 2 consecutive decrease
 		{15, (pPluginFUNC)&m_23decrese}, // 2 consecutive decrease
 		{16, (pPluginFUNC)&m_123decrese},// 3 consecutive decrease
-        {17, (pPluginFUNC)&dump_data},
         {0, NULL},
 };
 
